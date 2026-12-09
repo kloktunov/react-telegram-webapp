@@ -59,6 +59,7 @@ export default App;
 | ---------------- | --------- | ------- | ----------- |
 | autoReady        | boolean   | false   | Call `Telegram.WebApp.ready()` as soon as the script is loaded |
 | buttonsHideDelay | number    | 150     | Delay (ms) before hiding Back / Main / Secondary / Settings buttons after the last one unmounts. Prevents blinking when one screen replaces another |
+| scriptSrc        | string    | `https://telegram.org/js/telegram-web-app.js` | Where to load `telegram-web-app.js` from if it is not on the page yet. Pass a self-hosted copy where telegram.org may be blocked |
 
 #### Loading `telegram-web-app.js`
 Telegram recommends loading the script in `<head>` before other scripts — it reads launch parameters
@@ -70,6 +71,17 @@ retries on network errors. Next.js example:
 import Script from "next/script";
 
 <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
+```
+
+Any `<script>` whose `src` ends with `telegram-web-app.js` counts as already on the page. If you serve
+a copy from your own domain (telegram.org is blocked in some networks), pass the same address to
+`scriptSrc`, so the fallback loads it from there too — for example, on pages where the `<head>`
+script is missing:
+
+```tsx
+<Script src="/telegram-web-app.js" strategy="beforeInteractive" />
+
+<TelegramWebApp scriptSrc="/telegram-web-app.js">...</TelegramWebApp>
 ```
 ---
 ### `WebAppBackButton`
@@ -587,6 +599,13 @@ useWebAppEvent('themeChanged', () => console.log('theme changed'));
 Now also returns `viewportStableHeight`.
 
 ## Changelog
+
+### 1.3.1
+**Added**
+- `TelegramWebApp` prop `scriptSrc`: where to load `telegram-web-app.js` from when it is missing (self-hosted copy).
+
+**Fixed**
+- A self-hosted `telegram-web-app.js` in `<head>` was not recognized, so the fallback still went to telegram.org. Any script whose `src` ends with `telegram-web-app.js` is now reused.
 
 ### 1.3.0
 Backward compatible: all 1.2 exports and props work as before.
