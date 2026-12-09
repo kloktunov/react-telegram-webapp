@@ -2,6 +2,9 @@ import { TelegramWebApps } from "../telegram-webapps";
 
 export const TELEGRAM_WEB_APP_SCRIPT_SRC = "https://telegram.org/js/telegram-web-app.js";
 
+// Any copy of the script counts as "already on the page": telegram.org or a self-hosted one
+const TELEGRAM_WEB_APP_SCRIPT_SELECTOR = 'script[src$="telegram-web-app.js"]';
+
 const SCRIPT_LOAD_ATTEMPTS = 3;
 const SCRIPT_RETRY_DELAY = 1000;
 // An existing tag may have already failed before we subscribed — do not wait for it forever
@@ -27,7 +30,8 @@ let scriptPromise: Promise<void> | null = null;
 
 // Loads telegram-web-app.js once per page.
 // If the script is already on the page (e.g. added to <head>), waits for it instead of adding a second copy.
-export function loadTelegramWebAppScript(): Promise<void> {
+// src: where to load it from when it is missing — e.g. a self-hosted copy where telegram.org is blocked.
+export function loadTelegramWebAppScript(src: string = TELEGRAM_WEB_APP_SCRIPT_SRC): Promise<void> {
 	if (getWebApp()) {
 		return Promise.resolve();
 	}
@@ -36,7 +40,7 @@ export function loadTelegramWebAppScript(): Promise<void> {
 		return scriptPromise;
 	}
 
-	scriptPromise = loadWithRetries(SCRIPT_LOAD_ATTEMPTS).catch((e) => {
+	scriptPromise = loadWithRetries(src, SCRIPT_LOAD_ATTEMPTS).catch((e) => {
 		// Let the next mount try again
 		scriptPromise = null;
 		throw e;
@@ -45,12 +49,12 @@ export function loadTelegramWebAppScript(): Promise<void> {
 	return scriptPromise;
 }
 
-async function loadWithRetries(attempts: number): Promise<void> {
+async function loadWithRetries(src: string, attempts: number): Promise<void> {
 	let lastError: unknown;
 
 	for (let attempt = 1; attempt <= attempts; attempt++) {
 		try {
-			await loadScriptOnce();
+			await loadScriptOnce(src);
 			return;
 		} catch (e) {
 			lastError = e;
@@ -64,14 +68,14 @@ async function loadWithRetries(attempts: number): Promise<void> {
 	throw lastError;
 }
 
-function loadScriptOnce(): Promise<void> {
+function loadScriptOnce(src: string): Promise<void> {
 	return new Promise((resolve, reject) => {
 		if (getWebApp()) {
 			resolve();
 			return;
 		}
 
-		let script = document.querySelector<HTMLScriptElement>(`script[src="${TELEGRAM_WEB_APP_SCRIPT_SRC}"]`);
+		let script = document.querySelector<HTMLScriptElement>(TELEGRAM_WEB_APP_SCRIPT_SELECTOR);
 
 		const onLoad = () => {
 			cleanup();
@@ -100,7 +104,7 @@ function loadScriptOnce(): Promise<void> {
 
 		if (!script) {
 			script = document.createElement("script");
-			script.src = TELEGRAM_WEB_APP_SCRIPT_SRC;
+			script.src = src;
 			script.async = true;
 			script.addEventListener("load", onLoad);
 			script.addEventListener("error", onError);

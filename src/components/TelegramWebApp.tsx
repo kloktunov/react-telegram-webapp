@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ComponentType } from "react";
 import { TelegramWebAppContext, TelegramWebAppModel } from "../context/TelegramWebAppContext";
 import { TelegramWebApps } from "../telegram-webapps";
-import { getWebApp, isVersionAtLeast, loadTelegramWebAppScript } from "../utils/webapp";
+import { getWebApp, isVersionAtLeast, loadTelegramWebAppScript, TELEGRAM_WEB_APP_SCRIPT_SRC } from "../utils/webapp";
 import { MainButtonProps } from "./WebAppMainButton";
 import { SecondaryMainButtonProps } from "./WebAppSecondaryMainButton";
 
@@ -14,6 +14,9 @@ type TelegramWebAppProps = {
 	// Delay (ms) before hiding Back / Main / Secondary / Settings buttons when the last one unmounts.
 	// Keeps buttons from blinking while one screen replaces another.
 	buttonsHideDelay?: number;
+	// Where to load telegram-web-app.js from if it is not on the page yet.
+	// Pass a self-hosted copy (e.g. "/telegram-web-app.js") where telegram.org may be blocked.
+	scriptSrc?: string;
 };
 
 const DEFAULT_BUTTONS_HIDE_DELAY = 150;
@@ -21,7 +24,12 @@ const DEFAULT_BUTTONS_HIDE_DELAY = 150;
 type ButtonEntry<T> = { id: number; props: T };
 
 // Define the component TelegramWebApp
-export function TelegramWebApp({ children, autoReady = false, buttonsHideDelay = DEFAULT_BUTTONS_HIDE_DELAY }: TelegramWebAppProps) {
+export function TelegramWebApp({
+	children,
+	autoReady = false,
+	buttonsHideDelay = DEFAULT_BUTTONS_HIDE_DELAY,
+	scriptSrc = TELEGRAM_WEB_APP_SCRIPT_SRC,
+}: TelegramWebAppProps) {
 	// State hook to track if the Telegram web app is ready
 	const [isReady, setIsReady] = useState(false);
 
@@ -38,7 +46,7 @@ export function TelegramWebApp({ children, autoReady = false, buttonsHideDelay =
 	useEffect(() => {
 		let cancelled = false;
 
-		loadTelegramWebAppScript()
+		loadTelegramWebAppScript(scriptSrc)
 			.then(() => {
 				if (cancelled) return;
 
